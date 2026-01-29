@@ -19,6 +19,13 @@
 
 ##### TERMINATION #####
 
+#ifdef SELFCHECK
+#define RVMODEL_HALT_PASS  \
+  li a7, 93                ;\
+  li a0, 0                ;\
+  ecall		           ;\
+
+#else
 # Terminate test with a pass indication.
 # When the test is run in simulation, this should end the simulation.
 #define RVMODEL_HALT_PASS  \
@@ -27,7 +34,15 @@
   write_tohost_pass:      ;\
     sw x1, 0(t0)          ;\
     sw x0, 4(t0)          ;\
+    nop          ;\
+    nop          ;\
+    nop          ;\
+    nop          ;\
+    nop          ;\
     j write_tohost_pass   ;\
+
+
+#endif
 
 # Terminate test with a fail indication.
 # When the test is run in simulation, this should end the simulation.
@@ -46,6 +61,27 @@
 # Do not modify any other registers (or make sure to restore them).
 #define RVMODEL_IO_INIT(_R1, _R2, _R3)
 
+
+
+#ifdef SELFCHECK
+
+#define RVMODEL_IO_WRITE_STR(_R1, _R2, _R3, _STR_PTR)               \
+  mv  a1, _STR_PTR        ;/* Load byte */        \
+1:                           ;                       \
+  lbu _R1, 0(a1)        ;/* Load byte */        \
+  beqz _R1, 3f                ;/* Exit if null */     \
+2:                ;\
+  li   a0, 1      ;\
+  li   a2, 1      ;\
+  li   a7, 64     ;\
+  ecall           ;\
+  addi a1, a1, 1  ;\
+  j 1b                       ;/* Loop */             \
+3:
+
+
+#else
+
 # Prints a null-terminated string using a DUT specific mechanism.
 # A pointer to the string is passed in _STR_PTR.
 # _R1, _R2, and _R3 can be used as temporary registers if needed.
@@ -63,6 +99,9 @@
   addi _STR_PTR, _STR_PTR, 1 ;/* Next char */        \
   j 1b                       ;/* Loop */             \
 3:
+
+
+#endif
 
 ##### Machine Timer #####
 
